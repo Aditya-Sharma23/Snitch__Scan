@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SnitchScan - Vulnerability Scanner</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Custom Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'snitch-red': '#ff0000',
+                        'snitch-dark': '#0a0a0a',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Roboto Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'red-glow': '0 0 25px rgba(255,0,0,0.7)',
+                        'red-glow-light': '0 0 10px rgba(255,0,0,0.4)',
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- Custom Styles -->
+    <style>
+        body {
+            background: #000;
+            overflow-y: auto; /* <-- SCROLL FIX */
+        }
+
+        .scan-button {
+            background: linear-gradient(45deg, #ff0000, #a40000);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+            transition: 0.25s ease;
+        }
+
+        .scan-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(255, 0, 0, 1);
+        }
+
+        .glass {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+
+
+<body class="text-gray-100 min-h-screen flex flex-col items-center p-6">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-3xl p-8 glass rounded-2xl border border-red-900 shadow-red-glow">
+
+        <!-- Title -->
+        <h1 class="text-center text-5xl font-extrabold mb-4">
+            Welcome to <span class="text-snitch-red drop-shadow-lg">SnitchScan</span>
+        </h1>
+
+        <p class="text-center text-gray-400 text-lg mb-10">
+            The XSS & BAC vulnerability scanner built for hackers.
+        </p>
+
+        <!-- Form -->
+        <form method="POST" class="bg-black/60 p-6 rounded-xl border border-red-800 shadow-red-glow-light">
+            <label class="text-gray-300 text-sm mb-2 block">Enter URL to scan:</label>
+
+            <div class="flex flex-col sm:flex-row gap-4">
+                <input type="url"
+                    name="target"
+                    value="{{ target or '' }}"
+                    placeholder="e.g. http://localhost:8000/vulnerable_search.html"
+                    class="flex-grow p-3 rounded-lg bg-gray-950 border border-gray-700 text-gray-200 placeholder-gray-500 font-mono"
+                    required
+                />
+
+                <button class="scan-button px-6 py-3 rounded-lg font-bold uppercase tracking-wide">
+                    Scan Now
+                </button>
+            </div>
+
+            {% if error %}
+            <p class="mt-4 text-center text-red-500 font-semibold">{{ error }}</p>
+            {% endif %}
+        </form>
+
+        {% if report %}
+        <!-- Results Section -->
+        <div class="mt-10 p-6 rounded-xl bg-black/70 border border-red-800 shadow-red-glow-light">
+
+            <h2 class="text-2xl font-bold mb-4">
+                Results for:
+                <span class="font-mono text-snitch-red">{{ target }}</span>
+            </h2>
+
+            {% for payload, checks in report %}
+            <div class="mb-8">
+
+                <!-- Payload Title -->
+                <h3 class="text-xl font-semibold mb-3">
+                    {% if payload == "Broken Access Control" %}
+                        <span class="text-yellow-400">🔐 {{ payload }}</span>
+                    {% else %}
+                        Payload:
+                        <code class="text-red-400">{{ payload }}</code>
+                    {% endif %}
+                </h3>
+
+                <ul class="space-y-2">
+                    {% for item in checks %}
+
+                    {% if item[0] == 'error' %}
+                    <li class="p-3 rounded-lg bg-gray-900 border border-gray-700 text-yellow-300">
+                        ⚠️ Error: {{ item[1] }}
+                    </li>
+
+                    {% else %}
+                    <li class="p-3 rounded-lg bg-gray-900 border border-gray-700">
+
+                        <!-- Vector / Type -->
+                        <span class="font-bold text-blue-300">{{ item[0] }}</span>
+
+                        <!-- URL -->
+                        → <code class="text-gray-300 break-all">{{ item[1] }}</code>
+
+                        <!-- Vulnerability Status -->
+                        {% if item[2] %}
+                        <span class="text-red-500 font-bold">VULNERABLE</span>
+                        {% else %}
+                        <span class="text-green-400">Not vulnerable</span>
+                        {% endif %}
+
+                        <!-- Note -->
+                        — <span class="text-gray-400">{{ item[3] }}</span>
+
+                    </li>
+                    {% endif %}
+
+                    {% endfor %}
+                </ul>
+
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+</body>
+
+</html>
+
